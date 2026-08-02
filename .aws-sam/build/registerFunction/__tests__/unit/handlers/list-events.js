@@ -1,4 +1,4 @@
-const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
+ { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
 const { DynamoDBDocumentClient, ScanCommand } = require("@aws-sdk/lib-dynamodb");
 
 const client = new DynamoDBClient({});
@@ -13,7 +13,7 @@ exports.listEventsHandler = async (event) => {
     const response = await docClient.send(command);
 
     return {
-      statusCode: 200,
+      statusCode: 200,const
       headers: {
         "Access-Control-Allow-Origin": "*",
       },

@@ -143,6 +143,162 @@ Resources:
             Path: /registration/{id}
             Method: DELETE
 
+  ### CloudWatch Alarms — Lambda Error Rate > 5% over 5 minutes ###
+
+  # Alarm for registerFunction: triggers if errors exceed 5% of invocations
+  # Uses metric math: Errors / Invocations * 100 compared against threshold of 5
+  RegisterFunctionErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: RegisterFunction-ErrorRate
+      AlarmDescription: Triggers when registerFunction error rate exceeds 5% over 5 minutes
+      # Metric math expression: (errors / invocations) * 100 = error rate %
+      Metrics:
+        - Id: errors
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Errors
+              Dimensions:
+                - Name: FunctionName
+                  Value: !Ref registerFunction
+            Period: 300  # 5-minute window
+            Stat: Sum
+          ReturnData: false
+        - Id: invocations
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Invocations
+              Dimensions:
+                - Name: FunctionName
+                  Value: !Ref registerFunction
+            Period: 300
+            Stat: Sum
+          ReturnData: false
+        - Id: errorRate
+          Expression: "(errors / invocations) * 100"
+          Label: ErrorRate
+          ReturnData: true
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 5          # alarm if error rate exceeds 5%
+      EvaluationPeriods: 1  # evaluate over 1 period (5 minutes)
+      TreatMissingData: notBreaching  # no invocations = no alarm
+
+  # Alarm for listEventsFunction
+  ListEventsFunctionErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: ListEventsFunction-ErrorRate
+      AlarmDescription: Triggers when listEventsFunction error rate exceeds 5% over 5 minutes
+      Metrics:
+        - Id: errors
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Errors
+              Dimensions:
+                - Name: FunctionName
+                  Value: !Ref listEventsFunction
+            Period: 300
+            Stat: Sum
+          ReturnData: false
+        - Id: invocations
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Invocations
+              Dimensions:
+                - Name: FunctionName
+                  Value: !Ref listEventsFunction
+            Period: 300
+            Stat: Sum
+          ReturnData: false
+        - Id: errorRate
+          Expression: "(errors / invocations) * 100"
+          Label: ErrorRate
+          ReturnData: true
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 5
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+
+  # Alarm for getRegistrationsFunction
+  GetRegistrationsFunctionErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: GetRegistrationsFunction-ErrorRate
+      AlarmDescription: Triggers when getRegistrationsFunction error rate exceeds 5% over 5 minutes
+      Metrics:
+        - Id: errors
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Errors
+              Dimensions:
+                - Name: FunctionName
+                  Value: !Ref getRegistrationsFunction
+            Period: 300
+            Stat: Sum
+          ReturnData: false
+        - Id: invocations
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Invocations
+              Dimensions:
+                - Name: FunctionName
+                  Value: !Ref getRegistrationsFunction
+            Period: 300
+            Stat: Sum
+          ReturnData: false
+        - Id: errorRate
+          Expression: "(errors / invocations) * 100"
+          Label: ErrorRate
+          ReturnData: true
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 5
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+
+  # Alarm for deleteRegistrationFunction
+  DeleteRegistrationFunctionErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: DeleteRegistrationFunction-ErrorRate
+      AlarmDescription: Triggers when deleteRegistrationFunction error rate exceeds 5% over 5 minutes
+      Metrics:
+        - Id: errors
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Errors
+              Dimensions:
+                - Name: FunctionName
+                  Value: !Ref deleteRegistrationFunction
+            Period: 300
+            Stat: Sum
+          ReturnData: false
+        - Id: invocations
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Invocations
+              Dimensions:
+                - Name: FunctionName
+                  Value: !Ref deleteRegistrationFunction
+            Period: 300
+            Stat: Sum
+          ReturnData: false
+        - Id: errorRate
+          Expression: "(errors / invocations) * 100"
+          Label: ErrorRate
+          ReturnData: true
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 5
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+
   ### S3 Frontend Hosting ###
 
   FrontendBucket:

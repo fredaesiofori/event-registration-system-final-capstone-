@@ -1,201 +1,191 @@
-# Event-registration-severless
+# Event Registration & Ticketing System
 
-This project contains source code and supporting files for a serverless application that you can deploy with the AWS Serverless Application Model (AWS SAM) command line interface (CLI). It includes the following files and folders:
+![AWS](https://img.shields.io/badge/AWS-232F3E?style=flat&logo=amazonaws&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-24.x-339933?style=flat&logo=nodedotjs&logoColor=white)
+![DynamoDB](https://img.shields.io/badge/DynamoDB-4053D6?style=flat&logo=amazondynamodb&logoColor=white)
+![AWS SAM](https://img.shields.io/badge/AWS_SAM-FF9900?style=flat&logo=amazonaws&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat&logo=githubactions&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-blue?style=flat)
 
-- `src` - Code for the application's Lambda function.
-- `events` - Invocation events that you can use to invoke the function.
-- `__tests__` - Unit tests for the application code. 
-- `template.yaml` - A template that defines the application's AWS resources.
+A fully serverless REST API that replaces the manual, error-prone workflow of collecting event registrations via Microsoft Forms and tracking them in Excel spreadsheets. Built on AWS, it provides a scalable, cost-efficient backend with a lightweight S3-hosted frontend — handling registration, lookup, and cancellation in real time with zero server management.
 
-The application uses several AWS resources, including Lambda functions, an API Gateway API, and Amazon DynamoDB tables. These resources are defined in the `template.yaml` file in this project. You can update the template to add AWS resources through the same deployment process that updates your application code.
+---
 
-If you prefer to use an integrated development environment (IDE) to build and test your application, you can use the AWS Toolkit.  
-The AWS Toolkit is an open-source plugin for popular IDEs that uses the AWS SAM CLI to build and deploy serverless applications on AWS. The AWS Toolkit also adds step-through debugging for Lambda function code. 
+## Architecture
 
-To get started, see the following:
+```
+Client (Browser)
+    │
+    ▼
+S3 Static Website (Frontend)
+    │
+    ▼
+API Gateway (REST API + CORS)
+    │
+    ├── POST   /register           → registerFunction (Lambda)
+    ├── GET    /events             → listEventsFunction (Lambda)
+    ├── GET    /registrations/{email} → getRegistrationsFunction (Lambda)
+    └── DELETE /registration/{id} → deleteRegistrationFunction (Lambda)
+                                          │
+                                          ▼
+                                     DynamoDB
+                              ┌───────────────────────┐
+                              │ EventsTable            │
+                              │ PK: eventId            │
+                              ├───────────────────────┤
+                              │ RegistrationsTable     │
+                              │ PK: registrationId     │
+                              │ GSI: email-index       │
+                              └───────────────────────┘
+                                          │
+                                          ▼
+                                     CloudWatch
+                               (Structured JSON Logs)
+```
 
-* [CLion](https://docs.aws.amazon.com/toolkit-for-jetbrains/latest/userguide/welcome.html)
-* [GoLand](https://docs.aws.amazon.com/toolkit-for-jetbrains/latest/userguide/welcome.html)
-* [IntelliJ](https://docs.aws.amazon.com/toolkit-for-jetbrains/latest/userguide/welcome.html)
-* [WebStorm](https://docs.aws.amazon.com/toolkit-for-jetbrains/latest/userguide/welcome.html)
-* [Rider](https://docs.aws.amazon.com/toolkit-for-jetbrains/latest/userguide/welcome.html)
-* [PhpStorm](https://docs.aws.amazon.com/toolkit-for-jetbrains/latest/userguide/welcome.html)
-* [PyCharm](https://docs.aws.amazon.com/toolkit-for-jetbrains/latest/userguide/welcome.html)
-* [RubyMine](https://docs.aws.amazon.com/toolkit-for-jetbrains/latest/userguide/welcome.html)
-* [DataGrip](https://docs.aws.amazon.com/toolkit-for-jetbrains/latest/userguide/welcome.html)
-* [VS Code](https://docs.aws.amazon.com/toolkit-for-vscode/latest/userguide/welcome.html)
-* [Visual Studio](https://docs.aws.amazon.com/toolkit-for-visual-studio/latest/user-guide/welcome.html)
+---
 
-## Deploy the sample application
+## Tech Stack
 
-The AWS SAM CLI is an extension of the AWS CLI that adds functionality for building and testing Lambda applications. It uses Docker to run your functions in an Amazon Linux environment that matches Lambda. It can also emulate your application's build environment and API.
+| Layer | Technology |
+|---|---|
+| Runtime | Node.js 24.x |
+| Compute | AWS Lambda |
+| API | Amazon API Gateway |
+| Database | Amazon DynamoDB (PAY_PER_REQUEST) |
+| IaC / Deploy | AWS SAM (CloudFormation) |
+| Frontend Hosting | Amazon S3 Static Website |
+| Logging & Monitoring | Amazon CloudWatch |
+| CI/CD | GitHub Actions |
+| Cost Control | AWS Budgets alert |
 
-To use the AWS SAM CLI, you need the following tools:
+---
 
-* AWS SAM CLI - [Install the AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-sam-cli-install.html).
-* Node.js - [Install Node.js 20](https://nodejs.org/en/), including the npm package management tool.
-* Docker - [Install Docker community edition](https://hub.docker.com/search/?type=edition&offering=community).
+## API Endpoints
 
-To build and deploy your application for the first time, run the following in your shell:
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/register` | Register an attendee for an event |
+| `GET` | `/events` | List all available events |
+| `GET` | `/registrations/{email}` | Get all registrations for an email |
+| `DELETE` | `/registration/{id}` | Cancel a registration by ID |
+
+**Base URL:** `https://iuhpgheeee.execute-api.us-east-1.amazonaws.com/Prod`
+
+### Example Request — Register
+
+```bash
+curl -X POST https://iuhpgheeee.execute-api.us-east-1.amazonaws.com/Prod/register \
+  -H "Content-Type: application/json" \
+  -d '{"eventId": "E001", "eventName": "AWS re:Invent", "email": "user@example.com"}'
+```
+
+---
+
+## Setup & Deployment
+
+### Prerequisites
+
+- [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/install-cliv2.html) configured with valid credentials
+- [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-sam-cli-install.html)
+- [Node.js 20+](https://nodejs.org/)
+- [Docker](https://www.docker.com/) (for local testing only)
+
+### CI/CD — Automatic Deployment via GitHub Actions
+
+Every push to the `main` branch automatically builds and deploys the application via `.github/workflows/deploy.yml`. No manual steps needed after the initial setup.
+
+**Required GitHub Secrets** (Settings → Secrets and variables → Actions):
+
+| Secret | Description |
+|---|---|
+| `AWS_ACCESS_KEY_ID` | IAM user access key with SAM deploy permissions |
+| `AWS_SECRET_ACCESS_KEY` | Corresponding IAM secret key |
+
+The pipeline runs these steps on every push:
+1. Install dependencies
+2. Run tests (skipped gracefully if none exist)
+3. `sam build`
+4. `sam deploy` (non-interactive, reads config from `samconfig.toml`)
+
+### Manual Deploy to AWS
 
 ```bash
 sam build
 sam deploy --guided
 ```
 
-The first command will build the source of your application. The second command will package and deploy your application to AWS, with a series of prompts:
-
-* **Stack Name**: The name of the stack to deploy to CloudFormation. This should be unique to your account and region, and a good starting point would be something matching your project name.
-* **AWS Region**: The AWS region you want to deploy your app to.
-* **Confirm changes before deploy**: If set to yes, any change sets will be shown to you before execution for manual review. If set to no, the AWS SAM CLI will automatically deploy application changes.
-* **Allow SAM CLI IAM role creation**: Many AWS SAM templates, including this example, create AWS IAM roles required for the AWS Lambda function(s) included to access AWS services. By default, these are scoped down to minimum required permissions. To deploy an AWS CloudFormation stack which creates or modifies IAM roles, the `CAPABILITY_IAM` value for `capabilities` must be provided. If permission isn't provided through this prompt, to deploy this example you must explicitly pass `--capabilities CAPABILITY_IAM` to the `sam deploy` command.
-* **Save arguments to samconfig.toml**: If set to yes, your choices will be saved to a configuration file inside the project, so that in the future you can just re-run `sam deploy` without parameters to deploy changes to your application.
-
-The API Gateway endpoint API will be displayed in the outputs when the deployment is complete.
-
-## Use the AWS SAM CLI to build and test locally
-
-Build your application by using the `sam build` command.
+Follow the prompts to set your stack name, region, and confirm IAM role creation. Subsequent deploys only need:
 
 ```bash
-my-application$ sam build
+sam deploy
 ```
 
-The AWS SAM CLI installs dependencies that are defined in `package.json`, creates a deployment package, and saves it in the `.aws-sam/build` folder.
-
-Test a single function by invoking it directly with a test event. An event is a JSON document that represents the input that the function receives from the event source. Test events are included in the `events` folder in this project.
-
-Update the env.json file to include the physical ID of the DynamoDB table
-
-```
-{
-    "getAllItemsFunction": {
-        "SAMPLE_TABLE": "<mystack-mytable>"
-    },
-    "getByIdFunction": {
-        "SAMPLE_TABLE": "<mystack-mytable>"
-    },
-    "putItemFunction": {
-        "SAMPLE_TABLE": "<mystack-mytable>"
-    }
-  }
-```
-
-Run functions locally and invoke them with the `sam local invoke` command.
+### Test Locally
 
 ```bash
-my-application$ sam local invoke putItemFunction --event events/event-post-item.json --env-vars env.json
-my-application$ sam local invoke getAllItemsFunction --event events/event-get-all-items.json --env-vars env.json
+# Start local DynamoDB
+docker run --rm -p 8000:8000 amazon/dynamodb-local
+
+# Create tables locally
+aws dynamodb create-table --table-name EventsTable \
+  --attribute-definitions AttributeName=eventId,AttributeType=S \
+  --key-schema AttributeName=eventId,KeyType=HASH \
+  --billing-mode PAY_PER_REQUEST \
+  --endpoint-url http://127.0.0.1:8000
+
+aws dynamodb create-table --table-name RegistrationsTable \
+  --attribute-definitions AttributeName=registrationId,AttributeType=S AttributeName=email,AttributeType=S \
+  --key-schema AttributeName=registrationId,KeyType=HASH \
+  --billing-mode PAY_PER_REQUEST \
+  --global-secondary-indexes '[{"IndexName":"email-index","KeySchema":[{"AttributeName":"email","KeyType":"HASH"}],"Projection":{"ProjectionType":"ALL"}}]' \
+  --endpoint-url http://127.0.0.1:8000
+
+# Start the local API
+sam local start-api --env-vars env.json --host 0.0.0.0
 ```
 
-The AWS SAM CLI can also emulate your application's API. Use the `sam local start-api` command to run the API locally on port 3000.
+---
 
+## Frontend
+
+The frontend is a plain HTML/JS single-page app that calls the live API directly from the browser.
+
+**Live:** [event-registration-frontend-402275401176.s3-website-us-east-1.amazonaws.com](http://event-registration-frontend-402275401176.s3-website-us-east-1.amazonaws.com)
+
+**Run locally:** Open `frontend/index.html` directly in your browser. Make sure the API base URL in the JS matches your deployed API Gateway URL.
+
+**Deploy to S3:**
 ```bash
-my-application$ sam local start-api
-my-application$ curl http://localhost:3000/
+aws s3 sync frontend/ s3://event-registration-frontend-<your-account-id>/
 ```
 
-The AWS SAM CLI reads the application template to determine the API's routes and the functions that they invoke. The `Events` property on each function's definition includes the route and method for each path.
+---
 
-```yaml
-      Events:
-        Api:
-          Type: Api
-          Properties:
-            Path: /
-            Method: GET
-```
+## Design Decisions
 
-## Test locally with dynamodb:
-1. Start DynamoDB Local in a Docker container (this example works on codespace) 
-```
-docker run --rm -p 8000:8000 -v /tmp:/data amazon/dynamodb-local
-```
-2. Run the following commands to start the sam local api:
-```
-sam local start-api --env-vars env.json --host 0.0.0.0 --debug
-```
-3. Create the local DynamoDB table (sample command below): 
-```
-aws dynamodb create-table --table-name SampleTable --attribute-definitions AttributeName=id,AttributeType=S --key-schema AttributeName=id,KeyType=HASH --billing-mode PAY_PER_REQUEST --endpoint-url http://127.0.0.1:8000
-```
-4. For testing - you can put an item into dynamodb local
-```
-aws dynamodb put-item \
-    --table-name SampleTable \
-    --item '{"id": {"S": "A1234"}, "name": {"S": "randeepx"}}' \
-    --endpoint-url http://127.0.0.1:8000
-```
-5. Scan your table to check for the item you just inserted
-```
-aws dynamodb scan --table-name SampleTable --endpoint-url http://127.0.0.1:8000
-```
+- **GSI on `email` in RegistrationsTable** — Registrations are keyed by `registrationId` for uniqueness, but users look up by email. A GSI avoids a full table scan and keeps queries O(1) at scale.
+- **PAY_PER_REQUEST billing** — A capstone/event-driven workload has unpredictable, bursty traffic. On-demand pricing eliminates over-provisioning costs and requires zero capacity planning.
+- **Least-privilege IAM per function** — Each Lambda has only the permissions it needs (`DynamoDBReadPolicy`, `DynamoDBWritePolicy`, or `DynamoDBCrudPolicy`). A compromised function cannot affect resources it has no business touching.
+- **PITR + TTL on both tables** — Point-in-time recovery guards against accidental data loss; TTL enables automatic cleanup of stale records without application-level logic.
+- **CORS at the API Gateway level** — Configured globally via SAM's `Globals.Api.Cors` so all endpoints share the same CORS policy without duplicating headers in every Lambda response.
+- **S3 static website hosting for the frontend** — Decouples the frontend from the backend entirely. The HTML/JS app is served directly from S3 with no web server needed, keeping costs near zero.
 
-## Add a resource to your application
-The application template uses AWS SAM to define application resources. AWS SAM is an extension of AWS CloudFormation with a simpler syntax for configuring common serverless application resources, such as functions, triggers, and APIs. For resources that aren't included in the [AWS SAM specification](https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md), you can use the standard [AWS CloudFormation resource types](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-template-resource-type-ref.html).
+---
 
-Update `template.yaml` to add a dead-letter queue to your application. In the **Resources** section, add a resource named **MyQueue** with the type **AWS::SQS::Queue**. Then add a property to the **AWS::Serverless::Function** resource named **DeadLetterQueue** that targets the queue's Amazon Resource Name (ARN), and a policy that grants the function permission to access the queue.
+## Live Demo
 
-```
-Resources:
-  MyQueue:
-    Type: AWS::SQS::Queue
-  getAllItemsFunction:
-    Type: AWS::Serverless::Function
-    Properties:
-      Handler: src/handlers/get-all-items.getAllItemsHandler
-      Runtime: nodejs20.x
-      DeadLetterQueue:
-        Type: SQS 
-        TargetArn: !GetAtt MyQueue.Arn
-      Policies:
-        - SQSSendMessagePolicy:
-            QueueName: !GetAtt MyQueue.QueueName
-```
+- **Frontend:** [event-registration-frontend-402275401176.s3-website-us-east-1.amazonaws.com](http://event-registration-frontend-402275401176.s3-website-us-east-1.amazonaws.com)
+- **API Base URL:** `https://iuhpgheeee.execute-api.us-east-1.amazonaws.com/Prod/`
 
-The dead-letter queue is a location for Lambda to send events that could not be processed. It's only used if you invoke your function asynchronously, but it's useful here to show how you can modify your application's resources and function configuration.
+---
 
-Deploy the updated application.
+## Lessons Learned
 
-```bash
-my-application$ sam deploy
-```
+Debugging CORS preflight failures taught me that `Access-Control-Allow-Origin` headers must be present on both the Lambda response *and* the API Gateway level — fixing one without the other still breaks the browser request. I also hit an IAM permissions gap where the delete function was silently failing on the existence check because it only had write permissions; switching to `DynamoDBCrudPolicy` resolved it and reinforced why testing each function's full execution path matters, not just the happy path.
 
-Open the [**Applications**](https://console.aws.amazon.com/lambda/home#/applications) page of the Lambda console, and choose your application. When the deployment completes, view the application resources on the **Overview** tab to see the new resource. Then, choose the function to see the updated configuration that specifies the dead-letter queue.
+---
 
-## Fetch, tail, and filter Lambda function logs
+## Author
 
-To simplify troubleshooting, the AWS SAM CLI has a command called `sam logs`. `sam logs` lets you fetch logs that are generated by your Lambda function from the command line. In addition to printing the logs on the terminal, this command has several nifty features to help you quickly find the bug.
-
-**NOTE:** This command works for all Lambda functions, not just the ones you deploy using AWS SAM.
-
-```bash
-my-application$ sam logs -n putItemFunction --stack-name sam-app --tail
-```
-
-**NOTE:** This uses the logical name of the function within the stack. This is the correct name to use when searching logs inside an AWS Lambda function within a CloudFormation stack, even if the deployed function name varies due to CloudFormation's unique resource name generation.
-
-You can find more information and examples about filtering Lambda function logs in the [AWS SAM CLI documentation](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-sam-cli-logging.html).
-
-## Unit tests
-
-Tests are defined in the `__tests__` folder in this project. Use `npm` to install the [Jest test framework](https://jestjs.io/) and run unit tests.
-
-```bash
-my-application$ npm install
-my-application$ npm run test
-```
-
-## Cleanup
-
-To delete the sample application that you created, use the AWS CLI. Assuming you used your project name for the stack name, you can run the following:
-
-```bash
-sam delete --stack-name Event-registration-severless
-```
-
-## Resources
-
-For an introduction to the AWS SAM specification, the AWS SAM CLI, and serverless application concepts, see the [AWS SAM Developer Guide](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/what-is-sam.html).
-
-Next, you can use the AWS Serverless Application Repository to deploy ready-to-use apps that go beyond Hello World samples and learn how authors developed their applications. For more information, see the [AWS Serverless Application Repository main page](https://aws.amazon.com/serverless/serverlessrepo/) and the [AWS Serverless Application Repository Developer Guide](https://docs.aws.amazon.com/serverlessrepo/latest/devguide/what-is-serverlessrepo.html).
+Built by **Freda Ofori** as a capstone project for the [Azubi Africa / getINNOtized](https://www.azubiafrica.org/) Cloud Computing program.

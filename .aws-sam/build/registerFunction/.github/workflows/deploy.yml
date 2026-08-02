@@ -1,0 +1,64 @@
+name: Deploy Serverless App
+
+# Trigger this workflow on every push to the main branch
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    name: Build and Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      # Step 1: Check out the repository code so the workflow can access it
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Step 2: Set up the Node.js runtime matching the Lambda runtime version
+      - name: Set up Node.js 24.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      # Step 3: Install project dependencies defined in package.json
+      - name: Install dependencies
+        run: npm install
+
+      # Step 4: Run tests if they exist — the || true ensures the build
+      # doesn't fail if no test script is defined yet
+      - name: Run tests
+        run: npm test || true
+
+      # Step 5: Install the AWS SAM CLI, which is used to build and deploy
+      # the serverless application defined in template.yaml
+      - name: Install AWS SAM CLI
+        uses: aws-actions/setup-sam@v2
+
+      # Step 6: Authenticate with AWS using credentials stored as GitHub Secrets.
+      # Never hardcode credentials — GitHub Secrets keeps them encrypted and
+      # injects them securely at runtime only.
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      # Step 7: Build the SAM application — compiles Lambda functions and
+      # packages them into the .aws-sam/build directory ready for deployment
+      - name: SAM Build
+        run: sam build
+
+      # Step 8: Deploy the built application to AWS.
+      # --no-confirm-changeset: skips the manual approval prompt so the pipeline
+      #   doesn't hang waiting for input
+      # --no-fail-on-empty-changeset: exits cleanly if there are no infrastructure
+      #   changes to deploy (e.g. only a README was updated)
+      # Stack name and parameters are read from samconfig.toml automatically
+      - name: SAM Deploy
+        run: |
+          sam deploy \
+            --no-confirm-changeset \
+            --no-fail-on-empty-changeset

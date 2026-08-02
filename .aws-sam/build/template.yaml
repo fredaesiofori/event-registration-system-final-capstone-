@@ -149,6 +149,162 @@ Resources:
       CodeUri: deleteRegistrationFunction
     Metadata:
       SamResourceId: deleteRegistrationFunction
+  RegisterFunctionErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: RegisterFunction-ErrorRate
+      AlarmDescription: Triggers when registerFunction error rate exceeds 5% over
+        5 minutes
+      Metrics:
+      - Id: errors
+        MetricStat:
+          Metric:
+            Namespace: AWS/Lambda
+            MetricName: Errors
+            Dimensions:
+            - Name: FunctionName
+              Value:
+                Ref: registerFunction
+          Period: 300
+          Stat: Sum
+        ReturnData: false
+      - Id: invocations
+        MetricStat:
+          Metric:
+            Namespace: AWS/Lambda
+            MetricName: Invocations
+            Dimensions:
+            - Name: FunctionName
+              Value:
+                Ref: registerFunction
+          Period: 300
+          Stat: Sum
+        ReturnData: false
+      - Id: errorRate
+        Expression: (errors / invocations) * 100
+        Label: ErrorRate
+        ReturnData: true
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 5
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+  ListEventsFunctionErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: ListEventsFunction-ErrorRate
+      AlarmDescription: Triggers when listEventsFunction error rate exceeds 5% over
+        5 minutes
+      Metrics:
+      - Id: errors
+        MetricStat:
+          Metric:
+            Namespace: AWS/Lambda
+            MetricName: Errors
+            Dimensions:
+            - Name: FunctionName
+              Value:
+                Ref: listEventsFunction
+          Period: 300
+          Stat: Sum
+        ReturnData: false
+      - Id: invocations
+        MetricStat:
+          Metric:
+            Namespace: AWS/Lambda
+            MetricName: Invocations
+            Dimensions:
+            - Name: FunctionName
+              Value:
+                Ref: listEventsFunction
+          Period: 300
+          Stat: Sum
+        ReturnData: false
+      - Id: errorRate
+        Expression: (errors / invocations) * 100
+        Label: ErrorRate
+        ReturnData: true
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 5
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+  GetRegistrationsFunctionErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: GetRegistrationsFunction-ErrorRate
+      AlarmDescription: Triggers when getRegistrationsFunction error rate exceeds
+        5% over 5 minutes
+      Metrics:
+      - Id: errors
+        MetricStat:
+          Metric:
+            Namespace: AWS/Lambda
+            MetricName: Errors
+            Dimensions:
+            - Name: FunctionName
+              Value:
+                Ref: getRegistrationsFunction
+          Period: 300
+          Stat: Sum
+        ReturnData: false
+      - Id: invocations
+        MetricStat:
+          Metric:
+            Namespace: AWS/Lambda
+            MetricName: Invocations
+            Dimensions:
+            - Name: FunctionName
+              Value:
+                Ref: getRegistrationsFunction
+          Period: 300
+          Stat: Sum
+        ReturnData: false
+      - Id: errorRate
+        Expression: (errors / invocations) * 100
+        Label: ErrorRate
+        ReturnData: true
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 5
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+  DeleteRegistrationFunctionErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: DeleteRegistrationFunction-ErrorRate
+      AlarmDescription: Triggers when deleteRegistrationFunction error rate exceeds
+        5% over 5 minutes
+      Metrics:
+      - Id: errors
+        MetricStat:
+          Metric:
+            Namespace: AWS/Lambda
+            MetricName: Errors
+            Dimensions:
+            - Name: FunctionName
+              Value:
+                Ref: deleteRegistrationFunction
+          Period: 300
+          Stat: Sum
+        ReturnData: false
+      - Id: invocations
+        MetricStat:
+          Metric:
+            Namespace: AWS/Lambda
+            MetricName: Invocations
+            Dimensions:
+            - Name: FunctionName
+              Value:
+                Ref: deleteRegistrationFunction
+          Period: 300
+          Stat: Sum
+        ReturnData: false
+      - Id: errorRate
+        Expression: (errors / invocations) * 100
+        Label: ErrorRate
+        ReturnData: true
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 5
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
   FrontendBucket:
     Type: AWS::S3::Bucket
     Properties:

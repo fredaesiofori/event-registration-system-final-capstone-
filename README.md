@@ -13,34 +13,60 @@ A fully serverless REST API that replaces the manual, error-prone workflow of co
 
 ## Architecture
 
+<table>
+  <tr>
+    <td align="center">
+      <img src="https://img.icons8.com/color/48/domain.png" width="50"/><br/>
+      <b>Client</b><br/>(Browser)
+    </td>
+    <td align="center">───▶</td>
+    <td align="center">
+      <img src="https://icon.icepanel.io/AWS/svg/Storage/Simple-Storage-Service.svg" width="50"/><br/>
+      <b>S3</b><br/>Static Website
+    </td>
+    <td align="center">───▶</td>
+    <td align="center">
+      <img src="https://icon.icepanel.io/AWS/svg/App-Integration/API-Gateway.svg" width="50"/><br/>
+      <b>API Gateway</b><br/>REST + CORS
+    </td>
+    <td align="center">───▶</td>
+    <td align="center">
+      <img src="https://icon.icepanel.io/AWS/svg/Compute/Lambda.svg" width="50"/><br/>
+      <b>Lambda</b><br/>4 Functions
+    </td>
+    <td align="center">───▶</td>
+    <td align="center">
+      <img src="https://icon.icepanel.io/AWS/svg/Database/DynamoDB.svg" width="50"/><br/>
+      <b>DynamoDB</b><br/>2 Tables + GSI
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="https://icon.icepanel.io/AWS/svg/Management-Governance/CloudWatch.svg" width="50"/><br/>
+      <b>CloudWatch</b><br/>Logs + Alarms
+    </td>
+    <td align="center">
+      <img src="https://icon.icepanel.io/AWS/svg/Security-Identity-Compliance/Identity-and-Access-Management.svg" width="50"/><br/>
+      <b>IAM</b><br/>Least-Privilege
+    </td>
+    <td align="center">
+      <img src="https://icon.icepanel.io/AWS/svg/Management-Governance/CloudFormation.svg" width="50"/><br/>
+      <b>SAM / CFN</b><br/>IaC Deploy
+    </td>
+    <td align="center">
+      <img src="https://icon.icepanel.io/AWS/svg/Cloud-Financial-Management/Budgets.svg" width="50"/><br/>
+      <b>AWS Budgets</b><br/>Cost Alert
+    </td>
+  </tr>
+</table>
+
+**Request Flow:**
 ```
-Client (Browser)
-    │
-    ▼
-S3 Static Website (Frontend)
-    │
-    ▼
-API Gateway (REST API + CORS)
-    │
-    ├── POST   /register           → registerFunction (Lambda)
-    ├── GET    /events             → listEventsFunction (Lambda)
-    ├── GET    /registrations/{email} → getRegistrationsFunction (Lambda)
-    └── DELETE /registration/{id} → deleteRegistrationFunction (Lambda)
-                                          │
-                                          ▼
-                                     DynamoDB
-                              ┌───────────────────────┐
-                              │ EventsTable            │
-                              │ PK: eventId            │
-                              ├───────────────────────┤
-                              │ RegistrationsTable     │
-                              │ PK: registrationId     │
-                              │ GSI: email-index       │
-                              └───────────────────────┘
-                                          │
-                                          ▼
-                                     CloudWatch
-                               (Structured JSON Logs)
+Client → S3 (frontend) → API Gateway → Lambda → DynamoDB
+                                         └──────────────→ CloudWatch (logs + error alarms)
 ```
 
 ---
@@ -170,6 +196,7 @@ aws s3 sync frontend/ s3://event-registration-frontend-<your-account-id>/
 - **PITR + TTL on both tables** — Point-in-time recovery guards against accidental data loss; TTL enables automatic cleanup of stale records without application-level logic.
 - **CORS at the API Gateway level** — Configured globally via SAM's `Globals.Api.Cors` so all endpoints share the same CORS policy without duplicating headers in every Lambda response.
 - **S3 static website hosting for the frontend** — Decouples the frontend from the backend entirely. The HTML/JS app is served directly from S3 with no web server needed, keeping costs near zero.
+- **CloudWatch error rate alarms** — One alarm per Lambda function triggers if errors exceed 5% of invocations over a 5-minute window, using metric math (`Errors / Invocations * 100`). `TreatMissingData: notBreaching` prevents false alarms during idle periods.
 
 ---
 
