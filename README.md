@@ -4,6 +4,7 @@
 ![Node.js](https://img.shields.io/badge/Node.js-24.x-339933?style=flat&logo=nodedotjs&logoColor=white)
 ![DynamoDB](https://img.shields.io/badge/DynamoDB-4053D6?style=flat&logo=amazondynamodb&logoColor=white)
 ![AWS SAM](https://img.shields.io/badge/AWS_SAM-FF9900?style=flat&logo=amazonaws&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat&logo=githubactions&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat)
 
 A fully serverless REST API that replaces the manual, error-prone workflow of collecting event registrations via Microsoft Forms and tracking them in Excel spreadsheets. Built on AWS, it provides a scalable, cost-efficient backend with a lightweight S3-hosted frontend — handling registration, lookup, and cancellation in real time with zero server management.
@@ -90,7 +91,24 @@ curl -X POST https://iuhpgheeee.execute-api.us-east-1.amazonaws.com/Prod/registe
 - [Node.js 20+](https://nodejs.org/)
 - [Docker](https://www.docker.com/) (for local testing only)
 
-### Deploy to AWS
+### CI/CD — Automatic Deployment via GitHub Actions
+
+Every push to the `main` branch automatically builds and deploys the application via `.github/workflows/deploy.yml`. No manual steps needed after the initial setup.
+
+**Required GitHub Secrets** (Settings → Secrets and variables → Actions):
+
+| Secret | Description |
+|---|---|
+| `AWS_ACCESS_KEY_ID` | IAM user access key with SAM deploy permissions |
+| `AWS_SECRET_ACCESS_KEY` | Corresponding IAM secret key |
+
+The pipeline runs these steps on every push:
+1. Install dependencies
+2. Run tests (skipped gracefully if none exist)
+3. `sam build`
+4. `sam deploy` (non-interactive, reads config from `samconfig.toml`)
+
+### Manual Deploy to AWS
 
 ```bash
 sam build
@@ -150,6 +168,8 @@ aws s3 sync frontend/ s3://event-registration-frontend-<your-account-id>/
 - **PAY_PER_REQUEST billing** — A capstone/event-driven workload has unpredictable, bursty traffic. On-demand pricing eliminates over-provisioning costs and requires zero capacity planning.
 - **Least-privilege IAM per function** — Each Lambda has only the permissions it needs (`DynamoDBReadPolicy`, `DynamoDBWritePolicy`, or `DynamoDBCrudPolicy`). A compromised function cannot affect resources it has no business touching.
 - **PITR + TTL on both tables** — Point-in-time recovery guards against accidental data loss; TTL enables automatic cleanup of stale records without application-level logic.
+- **CORS at the API Gateway level** — Configured globally via SAM's `Globals.Api.Cors` so all endpoints share the same CORS policy without duplicating headers in every Lambda response.
+- **S3 static website hosting for the frontend** — Decouples the frontend from the backend entirely. The HTML/JS app is served directly from S3 with no web server needed, keeping costs near zero.
 
 ---
 
