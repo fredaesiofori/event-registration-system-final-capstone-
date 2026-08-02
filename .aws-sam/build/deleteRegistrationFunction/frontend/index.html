@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Event Registration & Ticketing System</title>
+<style>
+  :root {
+    --bg: #14151a;
+    --card: #ffffff;
+    --ink: #14151a;
+    --muted: #6b7280;
+    --accent: #2563eb;
+    --accent-dark: #1d4ed8;
+    --success: #15803d;
+    --success-bg: #dcfce7;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --danger: #b91c1c;
+    --danger-bg: #fee2e2;
+    --border: #e5e7eb;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(37,99,235,0.25), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(37,99,235,0.15), transparent 45%);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 48px 20px;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 640px;
+  }
+
+  .eyebrow {
+    color: #93a4c3;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+
+  h1 {
+    color: #fff;
+    font-size: 28px;
+    margin: 0 0 28px 0;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 32px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+    margin-bottom: 20px;
+  }
+
+  .card h2 {
+    margin: 0 0 20px 0;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 6px;
+    margin-top: 16px;
+  }
+
+  label:first-of-type { margin-top: 0; }
+
+  input {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color 0.15s ease;
+  }
+
+  input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  button {
+    margin-top: 22px;
+    width: 100%;
+    padding: 12px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  button:hover { background: var(--accent-dark); }
+  button:disabled { background: #93a4c3; cursor: not-allowed; }
+
+  button.secondary {
+    background: transparent;
+    color: var(--danger);
+    border: 1.5px solid var(--danger-bg);
+    padding: 6px 12px;
+    margin-top: 0;
+    width: auto;
+    font-size: 12px;
+  }
+
+  button.secondary:hover { background: var(--danger-bg); }
+
+  .status {
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    display: none;
+  }
+
+  .status.show { display: block; }
+  .status.ok { background: var(--success-bg); color: var(--success); }
+  .status.err { background: var(--danger-bg); color: var(--danger); }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 8px 0 20px 0;
+  }
+
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+
+  .row:last-child { border-bottom: none; }
+
+  .row-info { min-width: 0; }
+
+  .row-title {
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 3px;
+  }
+
+  .row-meta {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .empty {
+    padding: 24px 0;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .lookup-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .lookup-row input { flex: 1; }
+  .lookup-row button {
+    margin-top: 0;
+    width: auto;
+    padding: 11px 18px;
+    white-space: nowrap;
+  }
+
+  .footer-note {
+    text-align: center;
+    color: #6b7789;
+    font-size: 12px;
+    margin-top: 24px;
+  }
+
+  .footer-note code {
+    background: rgba(255,255,255,0.08);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #c7d2e8;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1>Event Registration &amp; Ticketing System</h1>
+
+  <!-- Register -->
+  <div class="card">
+    <h2>Register for an event</h2>
+    <label for="reg-eventId">Event ID</label>
+    <input id="reg-eventId" type="text" placeholder="evt-001" value="evt-001">
+
+    <label for="reg-eventName">Event name</label>
+    <input id="reg-eventName" type="text" placeholder="AWS Workshop Accra 2026" value="AWS Workshop Accra 2026">
+
+    <label for="reg-email">Email address</label>
+    <input id="reg-email" type="email" placeholder="you@example.com">
+
+    <button id="reg-btn" onclick="register()">Register →</button>
+    <div id="reg-status" class="status"></div>
+  </div>
+
+  <!-- Look up registrations -->
+  <div class="card">
+    <h2>My registrations</h2>
+    <label for="lookup-email">Look up by email</label>
+    <div class="lookup-row">
+      <input id="lookup-email" type="email" placeholder="you@example.com">
+      <button onclick="lookupRegistrations()">Search</button>
+    </div>
+    <div class="divider"></div>
+    <div id="registrations-list"><div class="empty">Search an email to see registrations</div></div>
+  </div>
+
+  <div class="footer-note">
+    Live API: <code id="api-base-display"></code>
+  </div>
+</div>
+
+<script>
+  // ---- Configure your API base URL here ----
+  const API_BASE = "https://iuhpgheeee.execute-api.us-east-1.amazonaws.com/Prod";
+  document.getElementById('api-base-display').textContent = API_BASE;
+
+  function showStatus(el, message, isError) {
+    el.textContent = message;
+    el.className = "status show " + (isError ? "err" : "ok");
+  }
+
+  async function register() {
+    const eventId = document.getElementById('reg-eventId').value.trim();
+    const eventName = document.getElementById('reg-eventName').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const statusEl = document.getElementById('reg-status');
+    const btn = document.getElementById('reg-btn');
+
+    if (!eventId || !eventName || !email) {
+      showStatus(statusEl, "Please fill in every field.", true);
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "Registering...";
+
+    try {
+      const res = await fetch(`${API_BASE}/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ eventId, eventName, email })
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        showStatus(statusEl, `Registered! Confirmation ID: ${data.registrationId}`, false);
+        document.getElementById('lookup-email').value = email;
+        lookupRegistrations();
+      } else {
+        showStatus(statusEl, data.message || "Registration failed.", true);
+      }
+    } catch (err) {
+      showStatus(statusEl, "Could not reach the API. Check the console.", true);
+      console.error(err);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Register →";
+    }
+  }
+
+  async function lookupRegistrations() {
+    const email = document.getElementById('lookup-email').value.trim();
+    const listEl = document.getElementById('registrations-list');
+
+    if (!email) {
+      listEl.innerHTML = `<div class="empty">Enter an email to search</div>`;
+      return;
+    }
+
+    listEl.innerHTML = `<div class="empty">Searching…</div>`;
+
+    try {
+      const res = await fetch(`${API_BASE}/registrations/${encodeURIComponent(email)}`);
+      const data = await res.json();
+
+      if (!res.ok) {
+        listEl.innerHTML = `<div class="empty">Error fetching registrations.</div>`;
+        return;
+      }
+
+      if (!data.length) {
+        listEl.innerHTML = `<div class="empty">No registrations found for this email.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = data.map(r => `
+        <div class="row" id="row-${r.registrationId}">
+          <div class="row-info">
+            <div class="row-title">${r.eventName}</div>
+            <div class="row-meta">Registered ${new Date(r.registeredAt).toLocaleDateString()} · ${r.registrationId}</div>
+          </div>
+          <button class="secondary" onclick="cancelRegistration('${r.registrationId}')">Cancel</button>
+        </div>
+      `).join("");
+    } catch (err) {
+      listEl.innerHTML = `<div class="empty">Could not reach the API.</div>`;
+      console.error(err);
+    }
+  }
+
+  async function cancelRegistration(id) {
+    const row = document.getElementById(`row-${id}`);
+    try {
+      const res = await fetch(`${API_BASE}/registration/${id}`, { method: "DELETE" });
+      const data = await res.json();
+
+      if (res.ok) {
+        row.remove();
+      } else {
+        alert(data.message || "Could not cancel registration.");
+      }
+    } catch (err) {
+      alert("Could not reach the API.");
+      console.error(err);
+    }
+  }
+</script>
+
+</body>
+</html>
