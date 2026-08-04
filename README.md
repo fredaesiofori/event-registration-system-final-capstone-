@@ -215,4 +215,4 @@ Debugging CORS preflight failures taught me that `Access-Control-Allow-Origin` h
 
 ## Author
 
-Built by **Freda Ofori** as a capstone project for the [Azubi Africa / getINNOtized](https://www.azubiafrica.org/) Cloud Computing program.
+Built by **Freda Ofori** as a capstone project for the GEN5 AWS CLOUD COMPUTING AND AI PROGRAM (https://www.azubiafrica.org/) Cloud Computing program.
