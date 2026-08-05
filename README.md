@@ -13,60 +13,101 @@ A fully serverless REST API that replaces the manual, error-prone workflow of co
 
 ## Architecture
 
-<table>
-  <tr>
-    <td align="center">
-      <img src="https://img.icons8.com/color/48/domain.png" width="50"/><br/>
-      <b>Client</b><br/>(Browser)
-    </td>
-    <td align="center">───▶</td>
-    <td align="center">
-      <img src="https://icon.icepanel.io/AWS/svg/Storage/Simple-Storage-Service.svg" width="50"/><br/>
-      <b>S3</b><br/>Static Website
-    </td>
-    <td align="center">───▶</td>
-    <td align="center">
-      <img src="https://icon.icepanel.io/AWS/svg/App-Integration/API-Gateway.svg" width="50"/><br/>
-      <b>API Gateway</b><br/>REST + CORS
-    </td>
-    <td align="center">───▶</td>
-    <td align="center">
-      <img src="https://icon.icepanel.io/AWS/svg/Compute/Lambda.svg" width="50"/><br/>
-      <b>Lambda</b><br/>4 Functions
-    </td>
-    <td align="center">───▶</td>
-    <td align="center">
-      <img src="https://icon.icepanel.io/AWS/svg/Database/DynamoDB.svg" width="50"/><br/>
-      <b>DynamoDB</b><br/>2 Tables + GSI
-    </td>
-  </tr>
-</table>
+```mermaid
+flowchart TD
+    %% ── Styles ──────────────────────────────────────────────
+    classDef aws        fill:#232F3E,color:#fff,stroke:#FF9900,stroke-width:2px
+    classDef storage    fill:#3F8624,color:#fff,stroke:#3F8624,stroke-width:2px
+    classDef compute    fill:#E7157B,color:#fff,stroke:#E7157B,stroke-width:2px
+    classDef database   fill:#4053D6,color:#fff,stroke:#4053D6,stroke-width:2px
+    classDef gateway    fill:#E7157B,color:#fff,stroke:#E7157B,stroke-width:2px
+    classDef monitor    fill:#E7157B,color:#fff,stroke:#FF4F8B,stroke-width:2px
+    classDef security   fill:#DD344C,color:#fff,stroke:#DD344C,stroke-width:2px
+    classDef cicd       fill:#232F3E,color:#fff,stroke:#FF9900,stroke-width:2px
+    classDef client     fill:#fff,color:#232F3E,stroke:#232F3E,stroke-width:2px
 
-<table>
-  <tr>
-    <td align="center">
-      <img src="https://icon.icepanel.io/AWS/svg/Management-Governance/CloudWatch.svg" width="50"/><br/>
-      <b>CloudWatch</b><br/>Logs + Alarms
-    </td>
-    <td align="center">
-      <img src="https://icon.icepanel.io/AWS/svg/Security-Identity-Compliance/Identity-and-Access-Management.svg" width="50"/><br/>
-      <b>IAM</b><br/>Least-Privilege
-    </td>
-    <td align="center">
-      <img src="https://icon.icepanel.io/AWS/svg/Management-Governance/CloudFormation.svg" width="50"/><br/>
-      <b>SAM / CFN</b><br/>IaC Deploy
-    </td>
-    <td align="center">
-      <img src="https://icon.icepanel.io/AWS/svg/Cloud-Financial-Management/Budgets.svg" width="50"/><br/>
-      <b>AWS Budgets</b><br/>Cost Alert
-    </td>
-  </tr>
-</table>
+    %% ── CLIENT ──────────────────────────────────────────────
+    subgraph INTERNET[" 🌐  Client "]
+        direction TB
+        Browser(["👤 User Browser"])
+    end
 
-**Request Flow:**
-```
-Client → S3 (frontend) → API Gateway → Lambda → DynamoDB
-                                         └──────────────→ CloudWatch (logs + error alarms)
+    %% ── FRONTEND LAYER ───────────────────────────────────────
+    subgraph FRONTEND[" 📦  Frontend — Amazon S3 "]
+        direction TB
+        S3["🪣 S3 Bucket\nStatic Website Hosting\nindex.html · Public Read Policy"]
+    end
+
+    %% ── API LAYER ────────────────────────────────────────────
+    subgraph APILAYER[" 🔀  API Layer — Amazon API Gateway "]
+        direction TB
+        APIGW["⚡ REST API\nProd Stage\nCORS: GET · POST · DELETE · OPTIONS"]
+    end
+
+    %% ── COMPUTE LAYER ────────────────────────────────────────
+    subgraph COMPUTE[" λ  Compute — AWS Lambda  ·  Node.js 24.x "]
+        direction TB
+        L1["POST /register\nregisterFunction\nValidates input · writes to RegistrationsTable"]
+        L2["GET /events\nlistEventsFunction\nScans EventsTable"]
+        L3["GET /registrations/{email}\ngetRegistrationsFunction\nQueries GSI email-index"]
+        L4["DELETE /registration/{id}\ndeleteRegistrationFunction\nGet → Delete on RegistrationsTable"]
+    end
+
+    %% ── DATA LAYER ───────────────────────────────────────────
+    subgraph DATA[" 🗄️  Data — Amazon DynamoDB  ·  PAY_PER_REQUEST "]
+        direction TB
+        ET["EventsTable\nPK: eventId\nPITR ✓  TTL ✓"]
+        RT["RegistrationsTable\nPK: registrationId\nGSI: email-index\nPITR ✓  TTL ✓"]
+    end
+
+    %% ── MONITORING LAYER ─────────────────────────────────────
+    subgraph MONITORING[" 📊  Monitoring — Amazon CloudWatch "]
+        direction TB
+        LOGS["Structured JSON Logs\nper Lambda function"]
+        ALARMS["Error Rate Alarms × 4\nErrors ÷ Invocations × 100 \> 5%\n5-min window · notBreaching"]
+    end
+
+    %% ── SECURITY LAYER ───────────────────────────────────────
+    subgraph SECURITY[" 🔒  Security — AWS IAM "]
+        direction TB
+        IAM["Least-Privilege Roles\nregister → WritePolicy + ReadPolicy\nlist/get → ReadPolicy\ndelete → CrudPolicy"]
+    end
+
+    %% ── DEPLOYMENT LAYER ─────────────────────────────────────
+    subgraph DEPLOY[" 🚀  Deployment — IaC + CI/CD "]
+        direction LR
+        GHA["GitHub Actions\ndeploy.yml\npush → main"]
+        SAM["AWS SAM\nCloudFormation\ntemplate.yaml"]
+        BUDGET["AWS Budgets\nCost Alert"]
+    end
+
+    %% ── REQUEST FLOW ─────────────────────────────────────────
+    Browser -->|"HTTPS request"| S3
+    Browser -->|"API calls"| APIGW
+    S3 -->|"serves index.html"| Browser
+    APIGW -->|"POST /register"| L1
+    APIGW -->|"GET /events"| L2
+    APIGW -->|"GET /registrations/{email}"| L3
+    APIGW -->|"DELETE /registration/{id}"| L4
+
+    L1 -->|"PutItem"| RT
+    L1 -->|"GetItem (validate event)"| ET
+    L2 -->|"Scan"| ET
+    L3 -->|"Query GSI email-index"| RT
+    L4 -->|"GetItem + DeleteItem"| RT
+
+    %% ── OBSERVABILITY FLOW ───────────────────────────────────
+    L1 & L2 & L3 & L4 -->|"JSON logs"| LOGS
+    L1 & L2 & L3 & L4 -->|"Errors + Invocations metrics"| ALARMS
+
+    %% ── SECURITY BINDING ─────────────────────────────────────
+    IAM -.->|"execution role"| L1 & L2 & L3 & L4
+
+    %% ── DEPLOYMENT FLOW ──────────────────────────────────────
+    GHA -->|"sam build + sam deploy"| SAM
+    SAM -->|"provisions all resources"| APIGW
+    SAM -->|"provisions all resources"| DATA
+    SAM -->|"provisions all resources"| FRONTEND
 ```
 
 ---
@@ -85,7 +126,7 @@ Client → S3 (frontend) → API Gateway → Lambda → DynamoDB
 | CI/CD | GitHub Actions |
 | Cost Control | AWS Budgets alert |
 
----
+
 
 ## API Endpoints
 
