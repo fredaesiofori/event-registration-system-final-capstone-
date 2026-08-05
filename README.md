@@ -112,6 +112,12 @@ flowchart TD
 
 ---
 
+<p align="center">
+  <img src="./assets/architecture-animated.svg" alt="Animated Architecture Diagram" width="100%"/>
+</p>
+
+---
+
 ## Tech Stack
 
 | Layer | Technology |
