@@ -62,3 +62,10 @@ jobs:
           sam deploy \
             --no-confirm-changeset \
             --no-fail-on-empty-changeset
+
+      # Step 9: Sync the frontend folder to the S3 bucket so the latest
+      # HTML/CSS/JS is always live after every push to main
+      - name: Deploy Frontend to S3
+        run: |
+          aws s3 sync frontend/ s3://event-registration-frontend-${{ secrets.AWS_ACCOUNT_ID }}/ \
+            --delete

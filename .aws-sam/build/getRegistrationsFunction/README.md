@@ -13,35 +13,84 @@ A fully serverless REST API that replaces the manual, error-prone workflow of co
 
 ## Architecture
 
+```mermaid
+flowchart TD
+    classDef aws      fill:#232F3E,color:#fff,stroke:#FF9900,stroke-width:2px
+    classDef storage  fill:#3F8624,color:#fff,stroke:#3F8624,stroke-width:2px
+    classDef compute  fill:#E7157B,color:#fff,stroke:#E7157B,stroke-width:2px
+    classDef database fill:#4053D6,color:#fff,stroke:#4053D6,stroke-width:2px
+    classDef monitor  fill:#FF4F8B,color:#fff,stroke:#FF4F8B,stroke-width:2px
+    classDef security fill:#DD344C,color:#fff,stroke:#DD344C,stroke-width:2px
+
+    subgraph INTERNET["Client"]
+        Browser(["User Browser"])
+    end
+
+    subgraph FRONTEND["Frontend - Amazon S3"]
+        S3["S3 Bucket\nStatic Website Hosting"]
+    end
+
+    subgraph APILAYER["API Layer - Amazon API Gateway"]
+        APIGW["REST API\nProd Stage\nCORS Enabled"]
+    end
+
+    subgraph COMPUTE["Compute - AWS Lambda - Node.js 24.x"]
+        L1["POST /register\nregisterFunction"]
+        L2["GET /events\nlistEventsFunction"]
+        L3["GET /registrations\ngetRegistrationsFunction"]
+        L4["DELETE /registration\ndeleteRegistrationFunction"]
+    end
+
+    subgraph DATA["Data - Amazon DynamoDB - PAY PER REQUEST"]
+        ET["EventsTable\nPK: eventId\nPITR enabled TTL enabled"]
+        RT["RegistrationsTable\nPK: registrationId\nGSI: email-index\nPITR enabled TTL enabled"]
+    end
+
+    subgraph MONITORING["Monitoring - Amazon CloudWatch"]
+        LOGS["Structured JSON Logs\nper Lambda function"]
+        ALARMS["Error Rate Alarms x4\nErrors over Invocations greater than 5 percent\n5 min window"]
+    end
+
+    subgraph SECURITY["Security - AWS IAM"]
+        IAM["Least-Privilege Roles\nregister: WritePolicy and ReadPolicy\nlist and get: ReadPolicy\ndelete: CrudPolicy"]
+    end
+
+    subgraph DEPLOY["Deployment - IaC and CI/CD"]
+        GHA["GitHub Actions\ndeploy.yml\npush to main"]
+        SAM["AWS SAM\nCloudFormation\ntemplate.yaml"]
+        BUDGET["AWS Budgets\nCost Alert"]
+    end
+
+    Browser -->|"HTTPS"| S3
+    Browser -->|"API calls"| APIGW
+    S3 -->|"serves index.html"| Browser
+    APIGW -->|"POST /register"| L1
+    APIGW -->|"GET /events"| L2
+    APIGW -->|"GET /registrations"| L3
+    APIGW -->|"DELETE /registration"| L4
+
+    L1 -->|"PutItem"| RT
+    L1 -->|"GetItem"| ET
+    L2 -->|"Scan"| ET
+    L3 -->|"Query GSI"| RT
+    L4 -->|"GetItem and DeleteItem"| RT
+
+    L1 & L2 & L3 & L4 -->|"JSON logs"| LOGS
+    L1 & L2 & L3 & L4 -->|"metrics"| ALARMS
+
+    IAM -.->|"execution role"| L1 & L2 & L3 & L4
+
+    GHA -->|"sam build and deploy"| SAM
+    SAM -->|"provisions"| APIGW
+    SAM -->|"provisions"| DATA
+    SAM -->|"provisions"| FRONTEND
 ```
-Client (Browser)
-    │
-    ▼
-S3 Static Website (Frontend)
-    │
-    ▼
-API Gateway (REST API + CORS)
-    │
-    ├── POST   /register           → registerFunction (Lambda)
-    ├── GET    /events             → listEventsFunction (Lambda)
-    ├── GET    /registrations/{email} → getRegistrationsFunction (Lambda)
-    └── DELETE /registration/{id} → deleteRegistrationFunction (Lambda)
-                                          │
-                                          ▼
-                                     DynamoDB
-                              ┌───────────────────────┐
-                              │ EventsTable            │
-                              │ PK: eventId            │
-                              ├───────────────────────┤
-                              │ RegistrationsTable     │
-                              │ PK: registrationId     │
-                              │ GSI: email-index       │
-                              └───────────────────────┘
-                                          │
-                                          ▼
-                                     CloudWatch
-                               (Structured JSON Logs)
-```
+
+---
+
+<p align="center">
+  <img src="./assets/architecture-animated.svg" alt="Animated Architecture Diagram" width="100%"/>
+</p>
 
 ---
 
@@ -101,12 +150,14 @@ Every push to the `main` branch automatically builds and deploys the application
 |---|---|
 | `AWS_ACCESS_KEY_ID` | IAM user access key with SAM deploy permissions |
 | `AWS_SECRET_ACCESS_KEY` | Corresponding IAM secret key |
+| `AWS_ACCOUNT_ID` | 12-digit AWS account ID for S3 frontend sync |
 
 The pipeline runs these steps on every push:
 1. Install dependencies
 2. Run tests (skipped gracefully if none exist)
 3. `sam build`
 4. `sam deploy` (non-interactive, reads config from `samconfig.toml`)
+5. `aws s3 sync` frontend to S3
 
 ### Manual Deploy to AWS
 
@@ -149,7 +200,7 @@ sam local start-api --env-vars env.json --host 0.0.0.0
 
 ## Frontend
 
-The frontend is a plain HTML/JS single-page app that calls the live API directly from the browser.
+The frontend is a plain HTML/JS single-page app (Tixora) that calls the live API directly from the browser.
 
 **Live:** [event-registration-frontend-402275401176.s3-website-us-east-1.amazonaws.com](http://event-registration-frontend-402275401176.s3-website-us-east-1.amazonaws.com)
 
@@ -170,6 +221,28 @@ aws s3 sync frontend/ s3://event-registration-frontend-<your-account-id>/
 - **PITR + TTL on both tables** — Point-in-time recovery guards against accidental data loss; TTL enables automatic cleanup of stale records without application-level logic.
 - **CORS at the API Gateway level** — Configured globally via SAM's `Globals.Api.Cors` so all endpoints share the same CORS policy without duplicating headers in every Lambda response.
 - **S3 static website hosting for the frontend** — Decouples the frontend from the backend entirely. The HTML/JS app is served directly from S3 with no web server needed, keeping costs near zero.
+- **CloudWatch error rate alarms** — One alarm per Lambda function triggers if errors exceed 5% of invocations over a 5-minute window, using metric math (`Errors / Invocations * 100`). `TreatMissingData: notBreaching` prevents false alarms during idle periods.
+
+---
+
+## Project Management
+
+![Jira](https://img.shields.io/badge/Jira-0052CC?style=flat&logo=jira&logoColor=white)
+
+This project was planned and tracked using **Jira** before a single line of code was written. Rather than diving straight into building, the work was broken down into epics, user stories, and tasks — each mapped to a real deliverable.
+
+**[View the Jira Board →](https://oforiwaa0241.atlassian.net/jira/software/projects/FFC/boards/34)**
+
+The board covers the full project lifecycle:
+
+- **Planning** — Defined the problem, identified the AWS services needed, and mapped out the data model (tables, keys, GSI) before touching the template
+- **Backend** — Individual tasks for each Lambda function, DynamoDB table setup, IAM policies, and API Gateway configuration
+- **Security & Reliability** — Separate tasks for PITR, TTL, least-privilege IAM, input validation, and CloudWatch alarms — treated as first-class requirements, not afterthoughts
+- **Frontend** — S3 bucket setup, CORS configuration, and static website deployment
+- **CI/CD** — GitHub Actions pipeline task tracked independently so deployment automation was a planned deliverable, not a last-minute addition
+- **Documentation** — README and architecture diagram tracked as a task, not skipped
+
+Each Jira issue is linked to its corresponding GitHub commit using the `FFC-` issue key, so you can trace every code change back to a planned requirement directly from the Jira board.
 
 ---
 
