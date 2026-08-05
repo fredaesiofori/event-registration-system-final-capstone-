@@ -200,6 +200,27 @@ aws s3 sync frontend/ s3://event-registration-frontend-<your-account-id>/
 
 ---
 
+## Project Management
+
+![Jira](https://img.shields.io/badge/Jira-0052CC?style=flat&logo=jira&logoColor=white)
+
+This project was planned and tracked using **Jira** before a single line of code was written. Rather than diving straight into building, the work was broken down into epics, user stories, and tasks — each mapped to a real deliverable.
+
+**[View the Jira Board →](https://oforiwaa0241.atlassian.net/jira/software/projects/FFC/boards/34)**
+
+The board covers the full project lifecycle:
+
+- **Planning** — Defined the problem, identified the AWS services needed, and mapped out the data model (tables, keys, GSI) before touching the template
+- **Backend** — Individual tasks for each Lambda function, DynamoDB table setup, IAM policies, and API Gateway configuration
+- **Security & Reliability** — Separate tasks for PITR, TTL, least-privilege IAM, input validation, and CloudWatch alarms — treated as first-class requirements, not afterthoughts
+- **Frontend** — S3 bucket setup, CORS configuration, and static website deployment
+- **CI/CD** — GitHub Actions pipeline task tracked independently so deployment automation was a planned deliverable, not a last-minute addition
+- **Documentation** — README and architecture diagram tracked as a task, not skipped
+
+Each Jira issue is linked to its corresponding GitHub commit using the `FFC-` issue key, so you can trace every code change back to a planned requirement directly from the Jira board.
+
+---
+
 ## Live Demo
 
 - **Frontend:** [event-registration-frontend-402275401176.s3-website-us-east-1.amazonaws.com](http://event-registration-frontend-402275401176.s3-website-us-east-1.amazonaws.com)
