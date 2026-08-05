@@ -15,99 +15,75 @@ A fully serverless REST API that replaces the manual, error-prone workflow of co
 
 ```mermaid
 flowchart TD
-    %% ── Styles ──────────────────────────────────────────────
-    classDef aws        fill:#232F3E,color:#fff,stroke:#FF9900,stroke-width:2px
-    classDef storage    fill:#3F8624,color:#fff,stroke:#3F8624,stroke-width:2px
-    classDef compute    fill:#E7157B,color:#fff,stroke:#E7157B,stroke-width:2px
-    classDef database   fill:#4053D6,color:#fff,stroke:#4053D6,stroke-width:2px
-    classDef gateway    fill:#E7157B,color:#fff,stroke:#E7157B,stroke-width:2px
-    classDef monitor    fill:#E7157B,color:#fff,stroke:#FF4F8B,stroke-width:2px
-    classDef security   fill:#DD344C,color:#fff,stroke:#DD344C,stroke-width:2px
-    classDef cicd       fill:#232F3E,color:#fff,stroke:#FF9900,stroke-width:2px
-    classDef client     fill:#fff,color:#232F3E,stroke:#232F3E,stroke-width:2px
+    classDef aws      fill:#232F3E,color:#fff,stroke:#FF9900,stroke-width:2px
+    classDef storage  fill:#3F8624,color:#fff,stroke:#3F8624,stroke-width:2px
+    classDef compute  fill:#E7157B,color:#fff,stroke:#E7157B,stroke-width:2px
+    classDef database fill:#4053D6,color:#fff,stroke:#4053D6,stroke-width:2px
+    classDef monitor  fill:#FF4F8B,color:#fff,stroke:#FF4F8B,stroke-width:2px
+    classDef security fill:#DD344C,color:#fff,stroke:#DD344C,stroke-width:2px
 
-    %% ── CLIENT ──────────────────────────────────────────────
-    subgraph INTERNET[" 🌐  Client "]
-        direction TB
-        Browser(["👤 User Browser"])
+    subgraph INTERNET["Client"]
+        Browser(["User Browser"])
     end
 
-    %% ── FRONTEND LAYER ───────────────────────────────────────
-    subgraph FRONTEND[" 📦  Frontend — Amazon S3 "]
-        direction TB
-        S3["🪣 S3 Bucket\nStatic Website Hosting\nindex.html · Public Read Policy"]
+    subgraph FRONTEND["Frontend - Amazon S3"]
+        S3["S3 Bucket\nStatic Website Hosting"]
     end
 
-    %% ── API LAYER ────────────────────────────────────────────
-    subgraph APILAYER[" 🔀  API Layer — Amazon API Gateway "]
-        direction TB
-        APIGW["⚡ REST API\nProd Stage\nCORS: GET · POST · DELETE · OPTIONS"]
+    subgraph APILAYER["API Layer - Amazon API Gateway"]
+        APIGW["REST API\nProd Stage\nCORS Enabled"]
     end
 
-    %% ── COMPUTE LAYER ────────────────────────────────────────
-    subgraph COMPUTE[" λ  Compute — AWS Lambda  ·  Node.js 24.x "]
-        direction TB
-        L1["POST /register\nregisterFunction\nValidates input · writes to RegistrationsTable"]
-        L2["GET /events\nlistEventsFunction\nScans EventsTable"]
-        L3["GET /registrations/{email}\ngetRegistrationsFunction\nQueries GSI email-index"]
-        L4["DELETE /registration/{id}\ndeleteRegistrationFunction\nGet → Delete on RegistrationsTable"]
+    subgraph COMPUTE["Compute - AWS Lambda - Node.js 24.x"]
+        L1["POST /register\nregisterFunction"]
+        L2["GET /events\nlistEventsFunction"]
+        L3["GET /registrations\ngetRegistrationsFunction"]
+        L4["DELETE /registration\ndeleteRegistrationFunction"]
     end
 
-    %% ── DATA LAYER ───────────────────────────────────────────
-    subgraph DATA[" 🗄️  Data — Amazon DynamoDB  ·  PAY_PER_REQUEST "]
-        direction TB
-        ET["EventsTable\nPK: eventId\nPITR ✓  TTL ✓"]
-        RT["RegistrationsTable\nPK: registrationId\nGSI: email-index\nPITR ✓  TTL ✓"]
+    subgraph DATA["Data - Amazon DynamoDB - PAY PER REQUEST"]
+        ET["EventsTable\nPK: eventId\nPITR enabled TTL enabled"]
+        RT["RegistrationsTable\nPK: registrationId\nGSI: email-index\nPITR enabled TTL enabled"]
     end
 
-    %% ── MONITORING LAYER ─────────────────────────────────────
-    subgraph MONITORING[" 📊  Monitoring — Amazon CloudWatch "]
-        direction TB
+    subgraph MONITORING["Monitoring - Amazon CloudWatch"]
         LOGS["Structured JSON Logs\nper Lambda function"]
-        ALARMS["Error Rate Alarms × 4\nErrors ÷ Invocations × 100 \> 5%\n5-min window · notBreaching"]
+        ALARMS["Error Rate Alarms x4\nErrors over Invocations greater than 5 percent\n5 min window"]
     end
 
-    %% ── SECURITY LAYER ───────────────────────────────────────
-    subgraph SECURITY[" 🔒  Security — AWS IAM "]
-        direction TB
-        IAM["Least-Privilege Roles\nregister → WritePolicy + ReadPolicy\nlist/get → ReadPolicy\ndelete → CrudPolicy"]
+    subgraph SECURITY["Security - AWS IAM"]
+        IAM["Least-Privilege Roles\nregister: WritePolicy and ReadPolicy\nlist and get: ReadPolicy\ndelete: CrudPolicy"]
     end
 
-    %% ── DEPLOYMENT LAYER ─────────────────────────────────────
-    subgraph DEPLOY[" 🚀  Deployment — IaC + CI/CD "]
-        direction LR
-        GHA["GitHub Actions\ndeploy.yml\npush → main"]
+    subgraph DEPLOY["Deployment - IaC and CI/CD"]
+        GHA["GitHub Actions\ndeploy.yml\npush to main"]
         SAM["AWS SAM\nCloudFormation\ntemplate.yaml"]
         BUDGET["AWS Budgets\nCost Alert"]
     end
 
-    %% ── REQUEST FLOW ─────────────────────────────────────────
-    Browser -->|"HTTPS request"| S3
+    Browser -->|"HTTPS"| S3
     Browser -->|"API calls"| APIGW
     S3 -->|"serves index.html"| Browser
     APIGW -->|"POST /register"| L1
     APIGW -->|"GET /events"| L2
-    APIGW -->|"GET /registrations/{email}"| L3
-    APIGW -->|"DELETE /registration/{id}"| L4
+    APIGW -->|"GET /registrations"| L3
+    APIGW -->|"DELETE /registration"| L4
 
     L1 -->|"PutItem"| RT
-    L1 -->|"GetItem (validate event)"| ET
+    L1 -->|"GetItem"| ET
     L2 -->|"Scan"| ET
-    L3 -->|"Query GSI email-index"| RT
-    L4 -->|"GetItem + DeleteItem"| RT
+    L3 -->|"Query GSI"| RT
+    L4 -->|"GetItem and DeleteItem"| RT
 
-    %% ── OBSERVABILITY FLOW ───────────────────────────────────
     L1 & L2 & L3 & L4 -->|"JSON logs"| LOGS
-    L1 & L2 & L3 & L4 -->|"Errors + Invocations metrics"| ALARMS
+    L1 & L2 & L3 & L4 -->|"metrics"| ALARMS
 
-    %% ── SECURITY BINDING ─────────────────────────────────────
     IAM -.->|"execution role"| L1 & L2 & L3 & L4
 
-    %% ── DEPLOYMENT FLOW ──────────────────────────────────────
-    GHA -->|"sam build + sam deploy"| SAM
-    SAM -->|"provisions all resources"| APIGW
-    SAM -->|"provisions all resources"| DATA
-    SAM -->|"provisions all resources"| FRONTEND
+    GHA -->|"sam build and deploy"| SAM
+    SAM -->|"provisions"| APIGW
+    SAM -->|"provisions"| DATA
+    SAM -->|"provisions"| FRONTEND
 ```
 
 ---
@@ -132,7 +108,7 @@ flowchart TD
 | CI/CD | GitHub Actions |
 | Cost Control | AWS Budgets alert |
 
-
+---
 
 ## API Endpoints
 
@@ -174,12 +150,14 @@ Every push to the `main` branch automatically builds and deploys the application
 |---|---|
 | `AWS_ACCESS_KEY_ID` | IAM user access key with SAM deploy permissions |
 | `AWS_SECRET_ACCESS_KEY` | Corresponding IAM secret key |
+| `AWS_ACCOUNT_ID` | 12-digit AWS account ID for S3 frontend sync |
 
 The pipeline runs these steps on every push:
 1. Install dependencies
 2. Run tests (skipped gracefully if none exist)
 3. `sam build`
 4. `sam deploy` (non-interactive, reads config from `samconfig.toml`)
+5. `aws s3 sync` frontend to S3
 
 ### Manual Deploy to AWS
 
@@ -222,7 +200,7 @@ sam local start-api --env-vars env.json --host 0.0.0.0
 
 ## Frontend
 
-The frontend is a plain HTML/JS single-page app that calls the live API directly from the browser.
+The frontend is a plain HTML/JS single-page app (Tixora) that calls the live API directly from the browser.
 
 **Live:** [event-registration-frontend-402275401176.s3-website-us-east-1.amazonaws.com](http://event-registration-frontend-402275401176.s3-website-us-east-1.amazonaws.com)
 
@@ -283,4 +261,4 @@ Debugging CORS preflight failures taught me that `Access-Control-Allow-Origin` h
 
 ## Author
 
-Built by **Freda Ofori** as a capstone project for the AWS CLOUD COMPUTING AND AI PROGRAM (https://www.azubiafrica.org/) 
+Built by **Freda Ofori** as a capstone project for the [Azubi Africa / getINNOtized](https://www.azubiafrica.org/) Cloud Computing program.
