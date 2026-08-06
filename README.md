@@ -14,202 +14,216 @@ A fully serverless REST API that replaces the manual, error-prone workflow of co
 ## Architecture
 
 ```mermaid
+%%{init: {
+  "theme": "dark",
+  "themeVariables": {
+    "background": "#0B1120",
+    "primaryColor": "#111827",
+    "primaryTextColor": "#FFFFFF",
+    "primaryBorderColor": "#38BDF8",
+    "lineColor": "#94A3B8",
+    "secondaryColor": "#1E293B",
+    "tertiaryColor": "#232F3E",
+    "clusterBkg": "#111827",
+    "clusterBorder": "#38BDF8",
+    "edgeLabelBackground":"#0B1120"
+  },
+  "flowchart": {
+    "curve": "basis",
+    "nodeSpacing": 80,
+    "rankSpacing": 90
+  }
+}}%%
+%%{init: {
+  "theme":"base",
+  "flowchart":{
+    "curve":"basis",
+    "nodeSpacing":70,
+    "rankSpacing":90
+  }
+}}%%
+
 flowchart TB
 
-%% =========================
+%%==========================
 %% STYLES
-%% =========================
+%%==========================
 
-classDef brand fill:#0F172A,color:#FFF,stroke:#38BDF8,stroke-width:4px
-classDef user fill:#1E293B,color:#FFF,stroke:#60A5FA,stroke-width:2px
-classDef edge fill:#F59E0B,color:#FFF,stroke:#FBBF24,stroke-width:2px
-classDef app fill:#E67E22,color:#FFF,stroke:#F8C471,stroke-width:2px
-classDef compute fill:#D81B60,color:#FFF,stroke:#FF80AB,stroke-width:2px
-classDef data fill:#3F51B5,color:#FFF,stroke:#A5B4FC,stroke-width:2px
-classDef security fill:#B71C1C,color:#FFF,stroke:#FCA5A5,stroke-width:2px
-classDef monitor fill:#166534,color:#FFF,stroke:#4ADE80,stroke-width:2px
-classDef cicd fill:#6D28D9,color:#FFF,stroke:#C4B5FD,stroke-width:2px
+classDef hero fill:#0B1120,color:#fff,stroke:#38BDF8,stroke-width:4px
+classDef users fill:#111827,color:#fff,stroke:#60A5FA,stroke-width:2px
+classDef frontend fill:#232F3E,color:#fff,stroke:#FF9900,stroke-width:2px
+classDef api fill:#E67E22,color:#fff,stroke:#FFD166,stroke-width:2px
+classDef compute fill:#BE185D,color:#fff,stroke:#F472B6,stroke-width:2px
+classDef data fill:#1D4ED8,color:#fff,stroke:#93C5FD,stroke-width:2px
+classDef security fill:#7F1D1D,color:#fff,stroke:#FCA5A5,stroke-width:2px
+classDef monitor fill:#065F46,color:#fff,stroke:#4ADE80,stroke-width:2px
+classDef devops fill:#5B21B6,color:#fff,stroke:#C4B5FD,stroke-width:2px
 
-%% =========================
-%% PLATFORM
-%% =========================
 
-TIXORA["🎟️ TIXORA<br/>Event Registration & Digital Ticketing Platform<br/><br/>Production-Ready Serverless AWS Architecture"]:::brand
+%%==========================
+%% HERO
+%%==========================
 
-%% =========================
-%% USER LAYER
-%% =========================
+TIXORA["🎟️ TIXORA<br/><br/><b>Event Registration & Digital Ticketing Platform</b><br/><br/>Production-Ready AWS Serverless Architecture"]:::hero
 
-subgraph USERS["👥 Users"]
-    ATTENDEE["Attendees<br/>Event Participants"]:::user
-    ADMIN["Event Organizers<br/>Administrators"]:::user
+%%==========================
+%% USERS
+%%==========================
+
+subgraph USERS["👥 Client Layer"]
+    ATTENDEE["Attendees"]:::users
+    ORGANIZER["Event Organizers"]:::users
 end
 
-%% =========================
-%% EDGE & DELIVERY
-%% =========================
-
-subgraph EDGE["🌍 Edge & Content Delivery"]
-    DNS["Route 53<br/>Custom Domain"]:::edge
-    CF["CloudFront CDN<br/>HTTPS + Caching"]:::edge
-    WAF["AWS WAF<br/>Threat Protection"]:::security
-end
-
-%% =========================
+%%==========================
 %% FRONTEND
-%% =========================
+%%==========================
 
-subgraph FRONTEND["✨ Frontend"]
-    S3["Amazon S3<br/>React SPA Hosting"]:::app
+subgraph EXPERIENCE["✨ Experience Layer"]
+
+    WEB["⚛️ React Frontend"]:::frontend
+
+    S3["🪣 Amazon S3<br/>Static Website Hosting"]:::frontend
+
 end
 
-%% =========================
+%%==========================
 %% API
-%% =========================
+%%==========================
 
 subgraph API["🚪 API Layer"]
-    APIGW["Amazon API Gateway<br/>REST APIs"]:::app
-end
 
-%% =========================
-%% BUSINESS SERVICES
-%% =========================
-
-subgraph SERVICES["⚡ Serverless Services"]
-
-    EVENT["Event Service<br/>Create & Manage Events"]:::compute
-
-    REG["Registration Service<br/>Ticket Registration"]:::compute
-
-    TICKET["Ticket Service<br/>QR Ticket Generation"]:::compute
-
-    REPORT["Reporting Service<br/>Analytics & Insights"]:::compute
+    APIGW["Amazon API Gateway<br/>REST API"]:::api
 
 end
 
-%% =========================
-%% DATA LAYER
-%% =========================
+%%==========================
+%% SERVERLESS CORE
+%%==========================
 
-subgraph DATA["🗄 Data Layer"]
+subgraph ENGINE["⚡ Serverless Engine"]
 
-    EVENTS["Events Table<br/>DynamoDB"]:::data
+    REGISTER["📝 Register Service"]:::compute
 
-    REGS["Registrations Table<br/>DynamoDB<br/>Email GSI"]:::data
+    EVENTS["📅 Event Service"]:::compute
 
-    TICKETS["Tickets Table<br/>DynamoDB"]:::data
+    REGS["👥 Registration Service"]:::compute
+
+    DELETE["🗑 Delete Service"]:::compute
 
 end
 
-%% =========================
-%% NOTIFICATIONS
-%% =========================
+%%==========================
+%% DATA
+%%==========================
 
-subgraph NOTIFY["📧 Notifications"]
-    SNS["Amazon SNS"]:::app
-    SES["Amazon SES<br/>Email Delivery"]:::app
+subgraph DATA["💎 Data Foundation"]
+
+    ET["🗂 EventsTable"]:::data
+
+    RT["🎫 RegistrationsTable"]:::data
+
+    GSI["📧 Email GSI"]:::data
+
 end
 
-%% =========================
+%%==========================
+%% OBSERVABILITY
+%%==========================
+
+subgraph OBS["📊 Observability"]
+
+    LOGS["CloudWatch Logs"]:::monitor
+
+    METRICS["Metrics & Alarms"]:::monitor
+
+end
+
+%%==========================
 %% SECURITY
-%% =========================
+%%==========================
 
 subgraph SECURITY["🔐 Security"]
 
-    IAM["IAM Roles & Policies"]:::security
-
-    SECRETS["AWS Secrets Manager"]:::security
+    IAM["IAM Least-Privilege Roles"]:::security
 
 end
 
-%% =========================
-%% OBSERVABILITY
-%% =========================
-
-subgraph OBS["📊 Monitoring"]
-
-    CW["CloudWatch<br/>Logs & Metrics"]:::monitor
-
-    XRAY["AWS X-Ray<br/>Tracing"]:::monitor
-
-    ALARMS["CloudWatch Alarms"]:::monitor
-
-end
-
-%% =========================
+%%==========================
 %% DEVOPS
-%% =========================
+%%==========================
 
-subgraph DEVOPS["🚀 DevOps Pipeline"]
+subgraph DELIVERY["🚀 Deployment"]
 
-    GH["GitHub"]:::cicd
+    GH["GitHub"]:::devops
 
-    ACTIONS["GitHub Actions"]:::cicd
+    ACTIONS["GitHub Actions"]:::devops
 
-    SAM["AWS SAM / CloudFormation"]:::cicd
+    SAM["AWS SAM<br/>CloudFormation"]:::devops
+
+    BUDGET["AWS Budgets"]:::devops
 
 end
 
-%% =========================
+%%==========================
 %% FLOW
-%% =========================
+%%==========================
 
 TIXORA --> ATTENDEE
-TIXORA --> ADMIN
+TIXORA --> ORGANIZER
 
-ATTENDEE --> DNS
-ADMIN --> DNS
+ATTENDEE --> WEB
+ORGANIZER --> WEB
 
-DNS --> CF
-CF --> WAF
-WAF --> S3
-WAF --> APIGW
+WEB -->|"HTTPS"| S3
 
-APIGW --> EVENT
-APIGW --> REG
-APIGW --> TICKET
-APIGW --> REPORT
+WEB -. "API Requests" .-> APIGW
 
-EVENT --> EVENTS
-REG --> REGS
-TICKET --> TICKETS
+APIGW --> REGISTER
+APIGW --> EVENTS
+APIGW --> REGS
+APIGW --> DELETE
 
-REG --> SNS
-SNS --> SES
+REGISTER --> RT
+REGISTER --> ET
 
-EVENT --> CW
-REG --> CW
-TICKET --> CW
-REPORT --> CW
+EVENTS --> ET
 
-CW --> ALARMS
-EVENT --> XRAY
-REG --> XRAY
+REGS --> GSI
 
-IAM -.-> EVENT
-IAM -.-> REG
-IAM -.-> TICKET
-IAM -.-> REPORT
+DELETE --> RT
 
-SECRETS -.-> EVENT
-SECRETS -.-> REG
+REGISTER -.-> LOGS
+EVENTS -.-> LOGS
+REGS -.-> LOGS
+DELETE -.-> LOGS
+
+LOGS --> METRICS
+
+IAM -.-> REGISTER
+IAM -.-> EVENTS
+IAM -.-> REGS
+IAM -.-> DELETE
 
 GH --> ACTIONS
+
 ACTIONS --> SAM
 
 SAM --> S3
 SAM --> APIGW
-SAM --> EVENT
-SAM --> REG
-SAM --> TICKET
-SAM --> REPORT
+SAM --> REGISTER
 SAM --> EVENTS
 SAM --> REGS
-SAM --> TICKETS
+SAM --> DELETE
+SAM --> ET
+SAM --> RT
 
-
-
+BUDGET -.-> SAM
 ```
+
+
+
+
 
 
 
@@ -334,7 +348,7 @@ sam local start-api --env-vars env.json --host 0.0.0.0
 
 The frontend is a plain HTML/JS single-page app (Tixora) that calls the live API directly from the browser.
 
-**Live:** [event-registration-frontend-402275401176.s3-website-us-east-1.amazonaws.com](http://event-registration-frontend-402275401176.s3-website-us-east-1.amazonaws.com)
+**Live:**  [event-registration-frontend-402275401176.s3-website-us-east-1.amazonaws.com](http://event-registration-frontend-402275401176.s3-website-us-east-1.amazonaws.com/)
 
 **Run locally:** Open `frontend/index.html` directly in your browser. Make sure the API base URL in the JS matches your deployed API Gateway URL.
 
