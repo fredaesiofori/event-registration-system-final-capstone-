@@ -14,77 +14,209 @@ A fully serverless REST API that replaces the manual, error-prone workflow of co
 ## Architecture
 
 ```mermaid
-flowchart TD
-    classDef aws      fill:#232F3E,color:#fff,stroke:#FF9900,stroke-width:2px
-    classDef storage  fill:#3F8624,color:#fff,stroke:#3F8624,stroke-width:2px
-    classDef compute  fill:#E7157B,color:#fff,stroke:#E7157B,stroke-width:2px
-    classDef database fill:#4053D6,color:#fff,stroke:#4053D6,stroke-width:2px
-    classDef monitor  fill:#FF4F8B,color:#fff,stroke:#FF4F8B,stroke-width:2px
-    classDef security fill:#DD344C,color:#fff,stroke:#DD344C,stroke-width:2px
+flowchart TB
 
-    subgraph INTERNET["Client"]
-        Browser(["User Browser"])
-    end
+%% =========================
+%% STYLES
+%% =========================
 
-    subgraph FRONTEND["Frontend - Amazon S3"]
-        S3["S3 Bucket\nStatic Website Hosting"]
-    end
+classDef brand fill:#0F172A,color:#FFF,stroke:#38BDF8,stroke-width:4px
+classDef user fill:#1E293B,color:#FFF,stroke:#60A5FA,stroke-width:2px
+classDef edge fill:#F59E0B,color:#FFF,stroke:#FBBF24,stroke-width:2px
+classDef app fill:#E67E22,color:#FFF,stroke:#F8C471,stroke-width:2px
+classDef compute fill:#D81B60,color:#FFF,stroke:#FF80AB,stroke-width:2px
+classDef data fill:#3F51B5,color:#FFF,stroke:#A5B4FC,stroke-width:2px
+classDef security fill:#B71C1C,color:#FFF,stroke:#FCA5A5,stroke-width:2px
+classDef monitor fill:#166534,color:#FFF,stroke:#4ADE80,stroke-width:2px
+classDef cicd fill:#6D28D9,color:#FFF,stroke:#C4B5FD,stroke-width:2px
 
-    subgraph APILAYER["API Layer - Amazon API Gateway"]
-        APIGW["REST API\nProd Stage\nCORS Enabled"]
-    end
+%% =========================
+%% PLATFORM
+%% =========================
 
-    subgraph COMPUTE["Compute - AWS Lambda - Node.js 24.x"]
-        L1["POST /register\nregisterFunction"]
-        L2["GET /events\nlistEventsFunction"]
-        L3["GET /registrations\ngetRegistrationsFunction"]
-        L4["DELETE /registration\ndeleteRegistrationFunction"]
-    end
+TIXORA["🎟️ TIXORA<br/>Event Registration & Digital Ticketing Platform<br/><br/>Production-Ready Serverless AWS Architecture"]:::brand
 
-    subgraph DATA["Data - Amazon DynamoDB - PAY PER REQUEST"]
-        ET["EventsTable\nPK: eventId\nPITR enabled TTL enabled"]
-        RT["RegistrationsTable\nPK: registrationId\nGSI: email-index\nPITR enabled TTL enabled"]
-    end
+%% =========================
+%% USER LAYER
+%% =========================
 
-    subgraph MONITORING["Monitoring - Amazon CloudWatch"]
-        LOGS["Structured JSON Logs\nper Lambda function"]
-        ALARMS["Error Rate Alarms x4\nErrors over Invocations greater than 5 percent\n5 min window"]
-    end
+subgraph USERS["👥 Users"]
+    ATTENDEE["Attendees<br/>Event Participants"]:::user
+    ADMIN["Event Organizers<br/>Administrators"]:::user
+end
 
-    subgraph SECURITY["Security - AWS IAM"]
-        IAM["Least-Privilege Roles\nregister: WritePolicy and ReadPolicy\nlist and get: ReadPolicy\ndelete: CrudPolicy"]
-    end
+%% =========================
+%% EDGE & DELIVERY
+%% =========================
 
-    subgraph DEPLOY["Deployment - IaC and CI/CD"]
-        GHA["GitHub Actions\ndeploy.yml\npush to main"]
-        SAM["AWS SAM\nCloudFormation\ntemplate.yaml"]
-        BUDGET["AWS Budgets\nCost Alert"]
-    end
+subgraph EDGE["🌍 Edge & Content Delivery"]
+    DNS["Route 53<br/>Custom Domain"]:::edge
+    CF["CloudFront CDN<br/>HTTPS + Caching"]:::edge
+    WAF["AWS WAF<br/>Threat Protection"]:::security
+end
 
-    Browser -->|"HTTPS"| S3
-    Browser -->|"API calls"| APIGW
-    S3 -->|"serves index.html"| Browser
-    APIGW -->|"POST /register"| L1
-    APIGW -->|"GET /events"| L2
-    APIGW -->|"GET /registrations"| L3
-    APIGW -->|"DELETE /registration"| L4
+%% =========================
+%% FRONTEND
+%% =========================
 
-    L1 -->|"PutItem"| RT
-    L1 -->|"GetItem"| ET
-    L2 -->|"Scan"| ET
-    L3 -->|"Query GSI"| RT
-    L4 -->|"GetItem and DeleteItem"| RT
+subgraph FRONTEND["✨ Frontend"]
+    S3["Amazon S3<br/>React SPA Hosting"]:::app
+end
 
-    L1 & L2 & L3 & L4 -->|"JSON logs"| LOGS
-    L1 & L2 & L3 & L4 -->|"metrics"| ALARMS
+%% =========================
+%% API
+%% =========================
 
-    IAM -.->|"execution role"| L1 & L2 & L3 & L4
+subgraph API["🚪 API Layer"]
+    APIGW["Amazon API Gateway<br/>REST APIs"]:::app
+end
 
-    GHA -->|"sam build and deploy"| SAM
-    SAM -->|"provisions"| APIGW
-    SAM -->|"provisions"| DATA
-    SAM -->|"provisions"| FRONTEND
+%% =========================
+%% BUSINESS SERVICES
+%% =========================
+
+subgraph SERVICES["⚡ Serverless Services"]
+
+    EVENT["Event Service<br/>Create & Manage Events"]:::compute
+
+    REG["Registration Service<br/>Ticket Registration"]:::compute
+
+    TICKET["Ticket Service<br/>QR Ticket Generation"]:::compute
+
+    REPORT["Reporting Service<br/>Analytics & Insights"]:::compute
+
+end
+
+%% =========================
+%% DATA LAYER
+%% =========================
+
+subgraph DATA["🗄 Data Layer"]
+
+    EVENTS["Events Table<br/>DynamoDB"]:::data
+
+    REGS["Registrations Table<br/>DynamoDB<br/>Email GSI"]:::data
+
+    TICKETS["Tickets Table<br/>DynamoDB"]:::data
+
+end
+
+%% =========================
+%% NOTIFICATIONS
+%% =========================
+
+subgraph NOTIFY["📧 Notifications"]
+    SNS["Amazon SNS"]:::app
+    SES["Amazon SES<br/>Email Delivery"]:::app
+end
+
+%% =========================
+%% SECURITY
+%% =========================
+
+subgraph SECURITY["🔐 Security"]
+
+    IAM["IAM Roles & Policies"]:::security
+
+    SECRETS["AWS Secrets Manager"]:::security
+
+end
+
+%% =========================
+%% OBSERVABILITY
+%% =========================
+
+subgraph OBS["📊 Monitoring"]
+
+    CW["CloudWatch<br/>Logs & Metrics"]:::monitor
+
+    XRAY["AWS X-Ray<br/>Tracing"]:::monitor
+
+    ALARMS["CloudWatch Alarms"]:::monitor
+
+end
+
+%% =========================
+%% DEVOPS
+%% =========================
+
+subgraph DEVOPS["🚀 DevOps Pipeline"]
+
+    GH["GitHub"]:::cicd
+
+    ACTIONS["GitHub Actions"]:::cicd
+
+    SAM["AWS SAM / CloudFormation"]:::cicd
+
+end
+
+%% =========================
+%% FLOW
+%% =========================
+
+TIXORA --> ATTENDEE
+TIXORA --> ADMIN
+
+ATTENDEE --> DNS
+ADMIN --> DNS
+
+DNS --> CF
+CF --> WAF
+WAF --> S3
+WAF --> APIGW
+
+APIGW --> EVENT
+APIGW --> REG
+APIGW --> TICKET
+APIGW --> REPORT
+
+EVENT --> EVENTS
+REG --> REGS
+TICKET --> TICKETS
+
+REG --> SNS
+SNS --> SES
+
+EVENT --> CW
+REG --> CW
+TICKET --> CW
+REPORT --> CW
+
+CW --> ALARMS
+EVENT --> XRAY
+REG --> XRAY
+
+IAM -.-> EVENT
+IAM -.-> REG
+IAM -.-> TICKET
+IAM -.-> REPORT
+
+SECRETS -.-> EVENT
+SECRETS -.-> REG
+
+GH --> ACTIONS
+ACTIONS --> SAM
+
+SAM --> S3
+SAM --> APIGW
+SAM --> EVENT
+SAM --> REG
+SAM --> TICKET
+SAM --> REPORT
+SAM --> EVENTS
+SAM --> REGS
+SAM --> TICKETS
+
+
+
 ```
+
+
+
+
+
+    
+
 
 ---
 
