@@ -395,7 +395,7 @@ Each Jira issue is linked to its corresponding GitHub commit using the `FFC-` is
 ## Live Demo
 
 - **Frontend:** [event-registration-frontend-402275401176.s3-website-us-east-1.amazonaws.com](http://event-registration-frontend-402275401176.s3-website-us-east-1.amazonaws.com)
-- **API Base URL:** `https://iuhpgheeee.execute-api.us-east-1.amazonaws.com/Prod/`
+- **API Base URL:** 
 
 ---
 
